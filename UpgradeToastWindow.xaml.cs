@@ -2,16 +2,12 @@ using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
-using System.Windows.Media.Animation;
 using System.Windows.Threading;
 
 namespace SeewoAutoLogin
 {
     /// <summary>
     /// 桌面级「升级完成」提醒：托盘常驻、主界面没有打开的机器上，用它把结果说出来。
-    ///
-    /// 与主界面内的提醒同源（同一份数据）、同一套视觉与动效约定：
-    /// 滑入 / 滑出**只做位移**（不做透明度渐变），停留期间轻微浮动。
     /// 窗口不抢焦点、不进任务栏，避免打断用户正在做的事。
     ///
     /// 停留时长不是固定的：弹出后先一直留着，检测到用户有键鼠输入之后才开始 15 秒倒计时。
@@ -19,10 +15,7 @@ namespace SeewoAutoLogin
     /// </summary>
     public partial class UpgradeToastWindow : Window
     {
-        private const int SlideInMs = 620;
-        private const int SlideOutMs = 420;
-
-        /// <summary>检测到用户输入之后，再留这么久让他读完，然后自动滑出。</summary>
+        /// <summary>检测到用户输入之后，再留这么久让他读完，然后自动关闭。</summary>
         private const int AutoCloseAfterInputMs = 15000;
 
         /// <summary>输入检测的轮询间隔。用系统级「最后输入时间」而不是窗口的键鼠事件：
@@ -32,7 +25,6 @@ namespace SeewoAutoLogin
         /// <summary>弹窗那一刻系统空闲不到这么久，就认为「人本来就在电脑前」，直接进倒计时。</summary>
         private const uint PresentUserIdleMs = 1500;
 
-        private const double SlideDistance = 392;
         private const double EdgeMargin = 24;
 
         /// <summary>当前屏幕上的提醒窗口：同一时刻只留一个，反复触发时不会叠成一片。</summary>
@@ -122,39 +114,7 @@ namespace SeewoAutoLogin
         {
             Loaded -= OnLoaded;
             RepositionBottom();
-            AnimateIn();
             WaitForUserInput();
-        }
-
-        private void AnimateIn()
-        {
-            if (LiteMode)
-            {
-                // 性能模式：不做滑入，直接出现在最终位置
-                SlideX.BeginAnimation(TranslateTransform.XProperty, null);
-                SlideX.X = 0;
-                return;
-            }
-
-            SlideX.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation
-            {
-                From = SlideDistance,
-                To = 0,
-                Duration = TimeSpan.FromMilliseconds(SlideInMs),
-                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
-            });
-
-            // 停留期间的轻微浮动：作用在另一层 transform 上，不和滑入抢
-            FloatY.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation
-            {
-                From = 0,
-                To = -4,
-                Duration = TimeSpan.FromMilliseconds(2200),
-                BeginTime = TimeSpan.FromMilliseconds(900),
-                AutoReverse = true,
-                RepeatBehavior = RepeatBehavior.Forever,
-                EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut }
-            });
         }
 
         /// <summary>
@@ -167,11 +127,7 @@ namespace SeewoAutoLogin
         {
             if (_leaving) return;
 
-            // 倒计时没开始，进度条先不显示，免得让人以为马上就要走了
             try { _autoCloseTimer.Stop(); } catch { }
-            TimerScale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
-            TimerScale.ScaleX = 1;
-            TimerBarHost.Visibility = Visibility.Collapsed;
 
             _baselineIdleMs = GetIdleMilliseconds();
 
@@ -228,31 +184,13 @@ namespace SeewoAutoLogin
             }
         }
 
-        /// <summary>开始 15 秒倒计时：进度条走满 + 到点滑出。</summary>
+        /// <summary>开始 15 秒倒计时：到点关闭。</summary>
         private void BeginAutoClose()
         {
             try { _inputWatchTimer.Stop(); } catch { }
 
-            TimerBarHost.Visibility = Visibility.Visible;
-            TimerScale.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation
-            {
-                From = 1,
-                To = 0,
-                Duration = TimeSpan.FromMilliseconds(AutoCloseAfterInputMs)
-            });
-
             _autoCloseTimer.Stop();
             _autoCloseTimer.Start();
-        }
-
-        /// <summary>性能模式：不播任何动效，窗口直接出现、直接消失。</summary>
-        private static bool LiteMode
-        {
-            get
-            {
-                try { return (Application.Current as App)?.Config?.PerformanceMode == true; }
-                catch { return false; }
-            }
         }
 
         private void OnOkClick(object sender, RoutedEventArgs e) => Leave();
@@ -283,40 +221,13 @@ namespace SeewoAutoLogin
         {
             try { _autoCloseTimer.Stop(); } catch { }
             try { _inputWatchTimer.Stop(); } catch { }
-            TimerScale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
-            TimerScale.ScaleX = 1;
-            TimerBarHost.Visibility = Visibility.Collapsed;
         }
 
-        /// <summary>滑出后关闭。只做位移，不做透明度渐变。</summary>
         private void Leave()
         {
             if (_leaving) return;
             _leaving = true;
-
-            try { _autoCloseTimer.Stop(); } catch { }
-            try { _inputWatchTimer.Stop(); } catch { }
-            // 停掉循环浮动，避免和滑出动画同时改 transform
-            FloatY.BeginAnimation(TranslateTransform.YProperty, null);
-
-            // 性能模式：直接消失，不播滑出
-            if (LiteMode)
-            {
-                CloseNow();
-                return;
-            }
-
-            // 起点取「当前正在显示的位置」，否则会从基准值突然跳一下再滑出
-            var from = (double)SlideX.GetValue(TranslateTransform.XProperty);
-            var animation = new DoubleAnimation
-            {
-                From = from,
-                To = SlideDistance,
-                Duration = TimeSpan.FromMilliseconds(SlideOutMs),
-                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseIn }
-            };
-            animation.Completed += (s, e) => CloseNow();
-            SlideX.BeginAnimation(TranslateTransform.XProperty, animation);
+            CloseNow();
         }
 
         private void CloseNow()

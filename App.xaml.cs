@@ -88,9 +88,6 @@ namespace SeewoAutoLogin
         /// </summary>
         internal bool IsExiting => _isExiting;
 
-        /// <summary>主界面开场动画是否已播放（每个进程只播放一次）</summary>
-        internal bool IntroPlayed { get; set; }
-
         /// <summary>本次启动检测到的希沃客户端版本变化（无变化 / 未检测到时为 null 或 Changed=false）</summary>
         internal Services.SeewoVersionCheckResult SeewoVersionChange => _seewoVersionChange;
 

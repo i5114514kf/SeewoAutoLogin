@@ -1,4 +1,4 @@
-// settings.js — 设置页开关监听、插件密码、锁定遮罩、切换账号口令。依赖：core.js、ui.js、qr.js、update.js、particles.js。
+// settings.js — 设置页开关监听、插件密码、锁定遮罩、切换账号口令。依赖：core.js、ui.js、qr.js、update.js。
 
 // ===== Settings =====
 document.addEventListener('change', function(e) {
@@ -16,8 +16,6 @@ document.addEventListener('change', function(e) {
     case 'autoInstallUpdateSettingsCheck': onAutoInstallSwitchChanged(e.target.checked); break;
     case 'rotationGroupSize': send({type:'update-setting', key:'userListRotationGroupSize', value:parseInt(e.target.value)}); break;
     case 'tagFilter': setTagFilter(e.target.value); break;
-    case 'particleToggle': toggleParticles(e.target.checked); break;
-    case 'perfModeCheck': setPerformanceMode(e.target.checked); break;
   }
 });
 function setPassword() { const p = document.getElementById('newPasswordInput').value; if(p){send({type:'set-password',password:p});document.getElementById('newPasswordInput').value='';} }

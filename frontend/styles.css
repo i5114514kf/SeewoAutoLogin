@@ -63,7 +63,6 @@ body {
   border-right: 1px solid var(--border);
   display:flex; flex-direction:column;
   flex-shrink:0;
-  backdrop-filter: blur(20px);
   position:relative; z-index:1;
 }
 .brand {
@@ -139,9 +138,7 @@ nav { flex:1; padding:0 10px; display:flex; flex-direction:column; gap:2px; }
 header {
   padding: 20px 32px 16px 32px;
   border-bottom: 1px solid var(--border);
-  background: rgba(28,28,30,0.8);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
+  background: rgba(28,28,30,0.96);
 }
 header h1 { 
   font-size: 22px; font-weight: 700; 
@@ -171,8 +168,6 @@ header h1 {
 /* ===== CARDS ===== */
 .card {
   background: var(--bg-card);
-  backdrop-filter: blur(40px);
-  -webkit-backdrop-filter: blur(40px);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   padding: 24px;
@@ -192,7 +187,6 @@ header h1 {
 /* Account Card */
 .account-card {
   background: var(--bg-card);
-  backdrop-filter: blur(40px);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   padding: 16px 20px;
@@ -354,8 +348,7 @@ select.input { cursor:pointer; }
 /* ===== OVERLAY ===== */
 .overlay {
   position:fixed; top:0; left:0; right:0; bottom:0;
-  background: rgba(28,28,30,0.95); 
-  backdrop-filter: blur(40px);
+  background: rgba(28,28,30,0.97); 
   z-index:100;
   display:flex; align-items:center; justify-content:center;
 }
@@ -824,7 +817,7 @@ body.tour-open { overflow: hidden; }
 .terms-note a:hover{color:#3FD9A0;border-bottom-color:rgba(143,220,69,.72)}
 
 .terms-overlay{position:fixed;inset:0;z-index:300;display:flex;align-items:center;justify-content:center;
-  padding:26px;background:rgba(0,0,0,.74);backdrop-filter:blur(6px);animation:termsFadeIn .22s cubic-bezier(.23,1,.32,1)}
+  padding:26px;background:rgba(0,0,0,.86)}
 .terms-overlay[hidden]{display:none}
 @keyframes termsFadeIn{from{opacity:0}to{opacity:1}}
 .terms-panel{width:100%;max-width:920px;height:100%;display:flex;flex-direction:column;
@@ -1060,44 +1053,9 @@ nav { position: relative; }
   transition: background-color 180ms ease, color 180ms ease,
               transform 180ms cubic-bezier(.23,1,.32,1);
 }
-.nav-item:hover { transform: translateX(2px); }
+.nav-item:hover { background-color: rgba(255,255,255,.06); }
 /* 旧的伪元素指示条交给滑动块，避免两条同时出现 */
 .nav-item.active::before { display: none; }
-
-/* --- 页面切换：淡入 + 轻微上浮，让切换有空间连续性 --- */
-.page.active { animation: pageIn 260ms cubic-bezier(.23,1,.32,1); }
-@keyframes pageIn {
-  from { opacity: 0; transform: translate3d(0, 8px, 0); }
-  to   { opacity: 1; transform: none; }
-}
-
-/* --- 减弱动效时全部关掉，只保留颜色变化 --- */
-@media (prefers-reduced-motion: reduce) {
-  .page.active { animation: none; }
-  .nav-indicator, .nav-item, .btn { transition: none; }
-  .nav-item:hover, .btn-primary:hover, .btn-secondary:hover { transform: none; }
-}
-
-
-/* ===== 侧边栏双指示条 ===== */
-/* 绿条 = 当前所在页面；白条 = 鼠标悬停位置。两条并排，切换页面时绿条上下滑动。 */
-.nav-hover {
-  position: absolute; left: 5px; top: 0;
-  width: 3px; height: 16px;
-  border-radius: 3px;
-  background: rgba(255, 255, 255, .34);
-  opacity: 0;
-  pointer-events: none;
-  transition: transform 200ms cubic-bezier(.23,1,.32,1),
-              height 200ms cubic-bezier(.23,1,.32,1),
-              opacity 150ms ease;
-}
-.nav-indicator { left: 0; }
-
-@media (prefers-reduced-motion: reduce) {
-  .nav-hover { transition: opacity 150ms ease; }
-}
-
 
 /* ===== 健康条 ===== */
 .health-bar {
@@ -1226,24 +1184,12 @@ nav { position: relative; }
 .addwrap.exp .side { padding-left: 32px; padding-right: 32px; }
 .addwrap.exp .side + .side { padding-left: 32px; }
 
-/* ===== 升级完成提醒（右下角滑入卡片）=====
-   动效分工：外层 .upgrade-notice 负责滑入 / 滑出与整体位移（transition），
-   内层 .upgrade-card 负责停留期间的轻微浮动（animation）。
-   若把两者作用在同一个元素的 transform 上会互相覆盖，所以分层处理。 */
+/* ===== 升级完成提醒（右下角卡片，无动效）===== */
 .upgrade-notice{
   position:fixed; right:24px; bottom:24px; z-index:260;
   width:326px; pointer-events:auto;
-  /* 起始位置在窗口右侧之外，配合 .show 形成滑入；用固定像素而非 calc，兼容 Win7 上的旧内核。
-     只做位移与缩放、**不做透明度渐变**：卡片是「整个滑进来 / 整个滑出去」，不是淡入淡出。 */
-  transform:translate3d(362px, 14px, 0) scale(.94);
-  transition:transform 620ms cubic-bezier(.22,1,.36,1);
-  will-change:transform;
 }
 .upgrade-notice[hidden]{display:none}
-.upgrade-notice.show{transform:translate3d(0,0,0) scale(1)}
-/* 悬停时轻微抬起，暗示可以点；同时暂停浮动，避免两个 transform 打架 */
-.upgrade-notice.show:hover{transform:translate3d(0,-5px,0) scale(1.012)}
-.upgrade-notice.show:hover .upgrade-card{animation-play-state:paused}
 
 .upgrade-card{
   position:relative; overflow:hidden;
@@ -1256,23 +1202,10 @@ nav { position: relative; }
   box-shadow:0 18px 48px rgba(0,0,0,.56),
              0 1px 0 rgba(255,255,255,.07) inset,
              0 0 0 1px rgba(255,255,255,.04) inset;
-  animation:upgradeFloat 4.4s ease-in-out 900ms infinite;
-  will-change:transform;
-}
-@keyframes upgradeFloat{
-  0%,100%{transform:translate3d(0,0,0)}
-  50%{transform:translate3d(0,-4px,0)}
 }
 /* 左侧竖光条：绿色渐变，把「升级成功」这句说清楚 */
 .upgrade-rail{position:absolute; left:0; top:0; bottom:0; width:3px;
   background:linear-gradient(180deg,#3FE8A8,#00A86B); opacity:.9}
-/* 顶部扫光：入场时掠过一次 */
-.upgrade-card::after{
-  content:''; position:absolute; top:0; left:-40%; width:40%; height:100%;
-  background:linear-gradient(100deg,transparent,rgba(255,255,255,.14),transparent);
-  animation:upgradeSheen 1.5s cubic-bezier(.22,1,.36,1) 420ms 1 both;
-}
-@keyframes upgradeSheen{from{left:-40%}to{left:120%}}
 
 .upgrade-head{display:flex;align-items:center;gap:9px}
 .upgrade-badge{
@@ -1309,18 +1242,6 @@ nav { position: relative; }
 .upgrade-actions{display:flex;gap:8px;margin-top:13px}
 .upgrade-btn{flex:1;height:32px;min-width:0;font-size:12.5px;padding:0 10px}
 
-/* 10 秒自动滑出的倒计时：细线贴在卡片底边上（卡片已 overflow:hidden，由圆角自然裁切） */
-.upgrade-timer{position:absolute;left:0;right:0;bottom:0;height:2px;
-  background:rgba(255,255,255,.07);overflow:hidden}
-.upgrade-timer i{display:block;height:100%;width:100%;transform-origin:left center;
-  background:linear-gradient(90deg,#00C880,#3FE8A8)}
-
-@media (prefers-reduced-motion:reduce){
-  .upgrade-notice{transition-duration:1ms;transform:none}
-  .upgrade-card{animation:none}
-  .upgrade-card::after{animation:none;display:none}
-}
-
 /* ===== 更新内容浮窗：复用用户协议浮窗的骨架，只调列表排版 ===== */
 .changelog-overlay .changelog-panel{max-width:620px;height:auto;max-height:80vh}
 .cl-head{font-size:13px;font-weight:700;color:#fff;margin:16px 0 6px}
@@ -1331,39 +1252,18 @@ nav { position: relative; }
 .cl-p{margin:6px 0;line-height:1.85}
 .cl-empty{color:rgba(255,255,255,.42)}
 
-/* ===== 性能模式 =====
-   目标：让教室一体机这类机器把开销花在功能上，而不是观感上。
-   做法是给 body 挂一个 .perf-lite，一条规则覆盖全部组件，避免每个组件各写一遍。
-   关掉三类东西：
-     1) 持续开销 —— 粒子（JS 侧停掉，这里管不到 canvas）、毛玻璃（backdrop-filter 很吃 GPU 合成）、
-        循环动画（呼吸 / 脉冲 / 浮动 / 扫光）；
-     2) 一次性过渡 —— 卡片入场、页面切换、折叠展开、提醒滑入滑出；
-     3) 会残留 compositing 层的 will-change。 */
-body.perf-lite *,
-body.perf-lite *::before,
-body.perf-lite *::after{
-  animation-duration:1ms !important;
-  animation-delay:0ms !important;
-  animation-iteration-count:1 !important;
-  transition-duration:1ms !important;
-  transition-delay:0ms !important;
+/* ===== 性能基线：界面不做装饰性动画 =====
+   常驻规则，不再提供开关：禁用全部动画与过渡（加载转圈等功能性反馈除外），
+   去掉 will-change 残留的合成层；毛玻璃已在各组件上直接移除。 */
+*, *::before, *::after{
+  animation:none !important;
+  transition:none !important;
   will-change:auto !important;
 }
-/* 毛玻璃换纯色：老机器的 GPU 合成毛玻璃很贵，而这里只是装饰 */
-body.perf-lite #sidebar{
-  backdrop-filter:none !important;
-  background:var(--bg-secondary) !important;
-}
-body.perf-lite .terms-overlay,
-body.perf-lite .changelog-overlay{
-  backdrop-filter:none !important;
-  background:rgba(0,0,0,.86) !important;
-}
-/* 升级提醒：性能模式下由 JS 直接显示、不做位移重放；这里再兜一层，确保没有位移残留 */
-body.perf-lite .upgrade-notice,
-body.perf-lite .upgrade-notice.show{transform:none !important}
-body.perf-lite .upgrade-card{animation:none !important}
-body.perf-lite .upgrade-card::after{display:none !important}
+/* 加载转圈属于功能性反馈，保留 */
+.spin{animation:spinRot .8s linear infinite !important}
+/* 二维码完成勾的描边动画取消后直接落到终点，否则停在未描完的状态 */
+.qrtick2 circle,.qrtick2 path{stroke-dashoffset:0 !important}
 
 
 /* ===== 2026-10 观感与交互修正 ===== */
@@ -1508,7 +1408,6 @@ a[role="link"] { cursor: pointer; }
 .lh-time { font-family: var(--font-mono); cursor: pointer; }
 
 /* 关于页彩带：全屏 canvas，不吃点击 */
-.confetti-canvas { position: fixed; inset: 0; z-index: 950; pointer-events: none; }
 
 /* 侧栏导航整体再上移约 5%：视觉重心略高于几何中心，看起来更稳 */
 nav { padding-bottom: 5%; }

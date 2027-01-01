@@ -1,8 +1,6 @@
 // upgrade.js — 升级完成提醒、更新内容浮窗、桌面提醒预览。依赖：core.js、ui.js。
 
 // ===== 升级完成提醒（后台自动更新后第一次打开主界面时提示一次）=====
-// 动效分工：外层容器负责滑入/滑出，内层卡片负责停留期间的轻微浮动。
-// 两者若作用在同一个元素的 transform 上会互相覆盖，分层才能各自稳住。
 const UPGRADE_NOTICE_AUTO_MS = 10000;
 let __upgradeChangelogText = '';
 let __upgradeTimerHandle = null;
@@ -40,28 +38,14 @@ function showUpgradeNotice(msg) {
 
   __upgradeChangelogText = msg.notes || '';
 
-  // 每次展示都完整重放一次滑入：先复位（关掉过渡）→ 强制回流 → 再挂 show
   box.hidden = false;
-  box.classList.remove('show');
-  box.style.transition = 'none';
-  void box.offsetWidth;
-  box.style.transition = '';
-  box.classList.add('show');
 
   restartUpgradeTimer();
 }
 
 function restartUpgradeTimer() {
-  const bar = document.getElementById('upgradeTimerBar');
   if (__upgradeTimerHandle) { clearTimeout(__upgradeTimerHandle); __upgradeTimerHandle = null; }
-  if (bar) {
-    bar.style.transition = 'none';
-    bar.style.transform = 'scaleX(1)';
-    void bar.offsetWidth;
-    bar.style.transition = 'transform ' + (UPGRADE_NOTICE_AUTO_MS / 1000) + 's linear';
-    bar.style.transform = 'scaleX(0)';
-  }
-  // 10 秒后自动滑出（按需求固定 10 秒，悬停不暂停）
+  // 10 秒后自动收起
   __upgradeTimerHandle = setTimeout(function () { hideUpgradeNotice(); }, UPGRADE_NOTICE_AUTO_MS);
 }
 
@@ -69,11 +53,7 @@ function hideUpgradeNotice() {
   const box = document.getElementById('upgradeNotice');
   if (__upgradeTimerHandle) { clearTimeout(__upgradeTimerHandle); __upgradeTimerHandle = null; }
   if (!box || box.hidden) return;
-  box.classList.remove('show');   // 触发滑出过渡
-  setTimeout(function () {
-    // 过渡结束后真正隐藏；期间若又触发了一次展示，show 会被重新加上，这里就不要再收起
-    if (!box.classList.contains('show')) box.hidden = true;
-  }, 700);
+  box.hidden = true;
 }
 
 // 更新内容：主界面内浮窗展示，不走系统浏览器

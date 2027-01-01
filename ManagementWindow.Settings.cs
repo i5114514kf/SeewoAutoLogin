@@ -27,8 +27,6 @@ namespace SeewoAutoLogin
                 restoreHostsOnExit = _app.Config.RestoreHostsOnExit,
 autoRepairEnabled = _app.Config.AutoRepairEnabled,
                 autoShowOverlay = _app.Config.AutoShowOverlay,
-                performanceMode = _app.Config.PerformanceMode,
-            particleBackground = _app.Config.ParticleBackground,
                 autoCheckUpdate = _app.Config.AutoCheckUpdate,
                 autoInstallAfterDownload = _app.Config.AutoInstallAfterDownload
             });
@@ -42,14 +40,18 @@ autoRepairEnabled = _app.Config.AutoRepairEnabled,
             catch { }
         }
 
-        private async Task SendSeewoStatus()
+        private readonly record struct SeewoProbe(bool ProcessRunning, bool WindowPresent, bool LoggedIn);
+
+        private async Task<SeewoProbe> SendSeewoStatus()
         {
             try
             {
                 // Process 实现 IDisposable：这里每 2 秒查一次，不释放会一直堆积到 GC 才回收
                 var procs = System.Diagnostics.Process.GetProcessesByName("EasiNote");
                 bool running = false;
+                bool windowPresent = false;
                 bool loggedIn = false;
+                IntPtr hwnd = IntPtr.Zero;
                 string hwndStr = "";
                 string windowTitle = "";
                 var rect = new { w = 0, h = 0 };
@@ -60,9 +62,11 @@ autoRepairEnabled = _app.Config.AutoRepairEnabled,
                     running = proc != null;
                     if (running && proc.MainWindowHandle != IntPtr.Zero)
                     {
-                        hwndStr = proc.MainWindowHandle.ToString();
+                        hwnd = proc.MainWindowHandle;
+                        windowPresent = true;
+                        hwndStr = hwnd.ToString();
                         windowTitle = proc.MainWindowTitle;
-                        User32.GetWindowRect(proc.MainWindowHandle, out RECT r);
+                        User32.GetWindowRect(hwnd, out RECT r);
                         rect = new { w = r.Right - r.Left, h = r.Bottom - r.Top };
                         loggedIn = IsSeewoLoggedIn();
                     }
@@ -85,10 +89,12 @@ autoRepairEnabled = _app.Config.AutoRepairEnabled,
                     active = Math.Min(PluginConfig.MaxVisibleAccounts, _app.Config.Accounts.Count),
                     lastRefresh = DateTime.Now.ToString("HH:mm:ss")
                 });
+                return new SeewoProbe(running, windowPresent, loggedIn);
             }
             catch (Exception ex)
             {
                 await SendToJs(new { type = "seewo-status", running = false, error = ex.Message });
+                return default;
             }
         }
 
@@ -108,6 +114,7 @@ autoRepairEnabled = _app.Config.AutoRepairEnabled,
         }
 
         private System.Windows.Threading.DispatcherTimer _seewoMonitorTimer;
+        private bool _seewoMonitorBusy;
         private void StopSeewoMonitor()
         {
             if (_seewoMonitorTimer != null)
@@ -120,35 +127,42 @@ autoRepairEnabled = _app.Config.AutoRepairEnabled,
         private void StartSeewoMonitor()
         {
             StopSeewoMonitor(); // 防重复开启：窗口每次加载都重建，避免叠加多个 2s 轮询
+            _seewoMonitorBusy = false;
             _seewoMonitorTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
             _seewoMonitorTimer.Tick += async (s, e) =>
             {
-                await SendSeewoStatus();
-
-                // 自动遮罩逻辑：受全局开关 AutoShowOverlay 控制（默认关闭）。
-                // 关闭时不干预手动（托盘）显示的遮罩。
-                if (_app.Config.AutoShowOverlay)
+                // 上一轮还没跑完（慢机器/WebView 卡顿）就跳过本轮，避免异步任务越积越多
+                if (_seewoMonitorBusy) return;
+                _seewoMonitorBusy = true;
+                try
                 {
-                    var procs = System.Diagnostics.Process.GetProcessesByName("EasiNote");
-                    bool running;
-                    try { var proc = procs.FirstOrDefault(); running = proc != null && proc.MainWindowHandle != IntPtr.Zero; }
-                    finally { foreach (var p in procs) p.Dispose(); }
+                    // 一次进程枚举同时供状态栏与自动遮罩使用，不再每 2 秒查两遍
+                    var probe = await SendSeewoStatus();
 
-                    if (running && !IsSeewoLoggedIn())
+                    // 自动遮罩逻辑：受全局开关 AutoShowOverlay 控制（默认关闭）。
+                    // 关闭时不干预手动（托盘）显示的遮罩。
+                    if (_app.Config.AutoShowOverlay)
                     {
-                        // 希沃打开但未登录 → 提醒一次。已经被关掉过就不再弹：
-                        // 否则用户手动关掉 2 秒后又出现，等于关不掉。
-                        if (!_app.OverlayDismissedByUser &&
-                            (_app.CurrentOverlay == null || !_app.CurrentOverlay.IsVisible))
-                            _app.ToggleOverlay();
+                        if (probe.WindowPresent && !probe.LoggedIn)
+                        {
+                            // 希沃打开但未登录 → 提醒一次。已经被关掉过就不再弹：
+                            // 否则用户手动关掉 2 秒后又出现，等于关不掉。
+                            if (!_app.OverlayDismissedByUser &&
+                                (_app.CurrentOverlay == null || !_app.CurrentOverlay.IsVisible))
+                                _app.ToggleOverlay();
+                        }
+                        else
+                        {
+                            // 希沃关闭或已登录：复位标记，遮罩也收掉
+                            _app.OverlayDismissedByUser = false;
+                            if (_app.CurrentOverlay != null && _app.CurrentOverlay.IsVisible)
+                                _app.CurrentOverlay.Close();
+                        }
                     }
-                    else
-                    {
-                        // 希沃关闭或已登录：复位标记，遮罩也收掉
-                        _app.OverlayDismissedByUser = false;
-                        if (_app.CurrentOverlay != null && _app.CurrentOverlay.IsVisible)
-                            _app.CurrentOverlay.Close();
-                    }
+                }
+                finally
+                {
+                    _seewoMonitorBusy = false;
                 }
             };
             _seewoMonitorTimer.Start();

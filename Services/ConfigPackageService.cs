@@ -72,8 +72,6 @@ namespace SeewoAutoLogin.Services
             new() { Key = "restoreHostsOnExit", Label = "退出时恢复 hosts 映射" },
             new() { Key = "autoRepairEnabled", Label = "自动修复" },
             new() { Key = "autoShowOverlay", Label = "希沃未登录时自动显示切换遮罩" },
-            new() { Key = "particleBackground", Label = "粒子背景" },
-            new() { Key = "performanceMode", Label = "性能模式" },
             new() { Key = "autoCheckUpdate", Label = "启动时自动检查更新" },
             new() { Key = "autoInstallAfterDownload", Label = "后台静默更新" },
             new() { Key = "userListRotationEnabled", Label = "用户列表轮换" },
@@ -88,8 +86,6 @@ namespace SeewoAutoLogin.Services
             ["restoreHostsOnExit"] = config.RestoreHostsOnExit ? "true" : "false",
             ["autoRepairEnabled"] = config.AutoRepairEnabled ? "true" : "false",
             ["autoShowOverlay"] = config.AutoShowOverlay ? "true" : "false",
-            ["particleBackground"] = config.ParticleBackground ? "true" : "false",
-            ["performanceMode"] = config.PerformanceMode ? "true" : "false",
             ["autoCheckUpdate"] = config.AutoCheckUpdate ? "true" : "false",
             ["autoInstallAfterDownload"] = config.AutoInstallAfterDownload ? "true" : "false",
             ["userListRotationEnabled"] = config.UserListRotationEnabled ? "true" : "false",
@@ -107,8 +103,6 @@ namespace SeewoAutoLogin.Services
                 case "restoreHostsOnExit": config.RestoreHostsOnExit = flag; break;
                 case "autoRepairEnabled": config.AutoRepairEnabled = flag; break;
                 case "autoShowOverlay": config.AutoShowOverlay = flag; break;
-                case "particleBackground": config.ParticleBackground = flag; break;
-                case "performanceMode": config.PerformanceMode = flag; break;
                 case "autoCheckUpdate": config.AutoCheckUpdate = flag; break;
                 case "autoInstallAfterDownload": config.AutoInstallAfterDownload = flag; break;
                 case "userListRotationEnabled": config.UserListRotationEnabled = flag; break;

@@ -41,8 +41,7 @@ function applyI18n() {
 }
 
 // ===== App State =====
-let state = { currentPage:'accounts', accounts:[], selectedId:null, config:{}, qrActive:false, needsPassword:false, particles:true,
-  performanceMode:false,
+let state = { currentPage:'accounts', accounts:[], selectedId:null, config:{}, qrActive:false, needsPassword:false,
   maxVisible:6, status:null, health:{}, backupsLoading:false, filterTag:'' };
 
 // 生效区账号上限：由 init 消息 config.maxVisibleAccounts 下发，缺省 6
@@ -56,7 +55,6 @@ function applyConfig(cfg) {
   const n = parseInt(cfg.maxVisibleAccounts, 10);
   state.maxVisible = (isFinite(n) && n > 0) ? n : maxVisible();
   updateLimitHint();
-  applyPerformanceMode(!!cfg.performanceMode);
 }
 function updateLimitHint() {
   const hint = document.getElementById('activeLimitHint');
@@ -139,20 +137,9 @@ function handleCSharpMessage(raw) {
       if (msg.autoStart!==undefined) document.getElementById('autoStartCheck').checked = msg.autoStart;
       if (msg.minimizeToTray!==undefined) document.getElementById('minimizeToTrayCheck').checked = msg.minimizeToTray;
       if (msg.startMinimized!==undefined) document.getElementById('startMinimizedCheck').checked = msg.startMinimized;
-  // 粒子背景按保存的开关初始化：initParticles 是无条件启动的，关过的人必须在这被按住
-  if (msg.particleBackground !== undefined) {
-    var pToggle = document.getElementById('particleToggle');
-    if (pToggle) pToggle.checked = !!msg.particleBackground;
-    if (msg.particleBackground === false) stopParticles();
-  }
       if (msg.restoreHostsOnExit!==undefined) document.getElementById('restoreHostsOnExitCheck').checked = msg.restoreHostsOnExit;
       if (msg.autoRepairEnabled!==undefined) document.getElementById('autoRepairCheck').checked = msg.autoRepairEnabled;
       if (msg.autoShowOverlay!==undefined) document.getElementById('autoShowOverlayCheck').checked = msg.autoShowOverlay;
-      if (msg.performanceMode!==undefined) {
-        const perfBox = document.getElementById('perfModeCheck');
-        if (perfBox) perfBox.checked = !!msg.performanceMode;
-        applyPerformanceMode(!!msg.performanceMode);
-      }
       if (msg.autoCheckUpdate!==undefined) document.getElementById('autoCheckUpdateCheck').checked = msg.autoCheckUpdate;
       if (msg.autoInstallAfterDownload!==undefined) setAutoInstallSwitch(msg.autoInstallAfterDownload);
       break;

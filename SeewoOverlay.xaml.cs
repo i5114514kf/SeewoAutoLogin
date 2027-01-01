@@ -13,12 +13,15 @@ namespace SeewoAutoLogin
         private System.Windows.Threading.DispatcherTimer _autoCloseTimer;
         private bool _closing;
         private IntPtr _seewoHwnd;
+        private RECT _lastRect;
+        private bool _positioned;
+        private double _dpiScale = 1.0;
 
         public SeewoOverlay()
         {
             InitializeComponent();
             _app = (App)Application.Current;
-            DpiChanged += (s, e) => TrackSeewo();
+            DpiChanged += (s, e) => { _dpiScale = GetDpi() / 96.0; _positioned = false; TrackSeewo(); };
             RefreshList();
             Loaded += (s, e) => StartTracking();
         }
@@ -30,6 +33,9 @@ namespace SeewoAutoLogin
             // 无焦点抢夺：加 WS_EX_NOACTIVATE
             var exStyle = User32.GetWindowLong(overlayHwnd, User32.GWL_EXSTYLE);
             User32.SetWindowLong(overlayHwnd, User32.GWL_EXSTYLE, exStyle | User32.WS_EX_NOACTIVATE);
+
+            // DPI 只在窗口创建/DpiChanged 时读一次，不再每 300ms 调 GetDC/GetDeviceCaps
+            _dpiScale = GetDpi() / 96.0;
 
             _trackTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(300) };
             _trackTimer.Tick += (s, e) => TrackSeewo();
@@ -45,28 +51,50 @@ namespace SeewoAutoLogin
         private void TrackSeewo()
         {
             if (_closing) return;
-            var hwnd = FindEasiNote();
-            if (hwnd == IntPtr.Zero) { Hide(); return; }
-            _seewoHwnd = hwnd;
-            if (User32.IsIconic(hwnd)) { Hide(); return; }
-            if (!IsVisible) Show();
+
+            // 缓存希沃句柄：句柄还有效就直接用，不再每 300ms 枚举一次进程
+            if (_seewoHwnd == IntPtr.Zero || !User32.IsWindow(_seewoHwnd))
+                _seewoHwnd = FindEasiNote();
+            if (_seewoHwnd == IntPtr.Zero)
+            {
+                _positioned = false;
+                if (IsVisible) Hide();
+                return;
+            }
+            if (User32.IsIconic(_seewoHwnd))
+            {
+                _positioned = false;
+                if (IsVisible) Hide();
+                return;
+            }
+            if (!IsVisible)
+            {
+                Show();
+                _positioned = false;
+            }
             RepositionOverlay();
         }
 
         private void RepositionOverlay()
         {
             var ovHwnd = new WindowInteropHelper(this).Handle;
-            double dpiScale = GetDpi() / 96.0;
+            if (!User32.GetWindowRect(_seewoHwnd, out RECT win)) return;
 
-            User32.GetWindowRect(_seewoHwnd, out RECT win);
+            // 希沃窗口矩形没变就不必再 SetWindowPos（每 300ms 一次跨进程窗口调整很费）
+            if (_positioned &&
+                win.Left == _lastRect.Left && win.Top == _lastRect.Top &&
+                win.Right == _lastRect.Right && win.Bottom == _lastRect.Bottom)
+                return;
+            _lastRect = win;
+            _positioned = true;
 
-            int px24 = (int)Math.Round(24 * dpiScale);
-            int px16 = (int)Math.Round(16 * dpiScale);
+            int px24 = (int)Math.Round(24 * _dpiScale);
+            int px16 = (int)Math.Round(16 * _dpiScale);
 
             int x = win.Left + px24;
             int y = win.Top + px16;
             int overlayW = Math.Max(180, (win.Right - win.Left) / 2 - px24);
-            int overlayH = Math.Min((int)Math.Round(540 * dpiScale), (win.Bottom - win.Top) - px16);
+            int overlayH = Math.Min((int)Math.Round(540 * _dpiScale), (win.Bottom - win.Top) - px16);
 
             // 屏幕坐标 + hWndInsertAfter=希沃句柄（Z 序紧跟希沃，其他窗口遮挡时一起被挡）
             // 不再使用 SetParent 子窗口方案——子窗口 + WPF 屏幕坐标状态会互相打架导致偏移随希沃位置漂移
@@ -128,7 +156,7 @@ namespace SeewoAutoLogin
                     User32.SendMessage(_seewoHwnd, 0x0010, IntPtr.Zero, IntPtr.Zero);
 
                 // 2) 刷新遮罩（基于希沃窗口矩形，不用遮罩自身坐标）
-                double scale = GetDpi() / 96.0;
+                double scale = _dpiScale;
                 // 句柄可能已经失效（希沃正在重启）：拿不到矩形就用主屏尺寸兜底。
                 // 否则 winW=0 会算出负的 Width/Height 直接抛异常，整个切换流程断在这一步。
                 var winRect = default(RECT);
@@ -214,7 +242,7 @@ namespace SeewoAutoLogin
 
         private static IntPtr FindEasiNote()
         {
-            // 这个查询每 300ms 一次：Process 不释放会一路堆到 GC 才回收
+            // 进程枚举只在句柄失效时才做（见 TrackSeewo 的缓存），这里同样注意释放 Process
             var procs = Process.GetProcessesByName("EasiNote");
             try
             {
@@ -254,6 +282,7 @@ namespace SeewoAutoLogin
     internal static class User32
     {
         [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr hWnd, out RECT lpRect);
+        [DllImport("user32.dll")] public static extern bool IsWindow(IntPtr hWnd);
         [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr hWnd);
         [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int X, int Y, int cx, int cy, uint uFlags);
         [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);

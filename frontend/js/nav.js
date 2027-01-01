@@ -1,4 +1,4 @@
-// nav.js — 页面导航、侧栏指示条与白色跟随条、右下角加号 FAB。依赖：core.js、ui.js。
+// nav.js — 页面导航、侧栏指示条、右下角加号 FAB。依赖：core.js、ui.js。
 
 // ===== Navigation =====
 function navigate(page) {
@@ -34,42 +34,7 @@ document.addEventListener('click', function(e) {
 });
 document.addEventListener('keydown', function(e) { if (e.key === 'Escape') closeFab(); });
 
-// ===== 侧边栏滑动指示条 =====
-// 让「当前在哪一页」有连续的空间感：切换时指示条滑过去，而不是硬切。
-// ===== 侧边栏白色跟随条 =====
-// 鼠标移到哪一项，白条就滑到哪；离开导航区时淡出。
-function moveNavHover(target) {
-  var nav = document.querySelector('nav');
-  var hv = document.getElementById('navHover');
-  if (!nav || !hv) return;
-  if (!target) { hv.style.opacity = '0'; return; }
-  var nr = nav.getBoundingClientRect();
-  var tr = target.getBoundingClientRect();
-  var hh = Math.min(tr.height * 0.44, 16);
-  hv.style.height = hh + 'px';
-  hv.style.opacity = '1';
-  hv.style.transform = 'translateY(' + (tr.top - nr.top + (tr.height - hh) / 2) + 'px)';
-}
-function bindNavHover() {
-  var nav = document.querySelector('nav');
-  if (!nav) return;
-  // 用 mousemove + closest 判断，而不是逐项 mouseenter：
-  // 鼠标从导航项移到导航区的间隙（gap / padding）时并不会触发 mouseleave，
-  // 那样白条就会停在原地不消失。
-  nav.addEventListener('mousemove', function (e) {
-    var el = e.target && e.target.closest ? e.target.closest('.nav-item') : null;
-    moveNavHover(el);
-  });
-  nav.addEventListener('mouseleave', function () { moveNavHover(null); });
-  // 鼠标移出窗口或窗口失去焦点时也收起来
-  document.addEventListener('mouseleave', function () { moveNavHover(null); });
-  window.addEventListener('blur', function () { moveNavHover(null); });
-  // 切换页面时鼠标可能已经不在侧边栏，顺手收一次
-  document.querySelectorAll('.nav-item').forEach(function (el) {
-    el.addEventListener('click', function () { setTimeout(function () { moveNavHover(null); }, 260); });
-  });
-}
-
+// ===== 侧边栏指示条 =====
 function moveNavIndicator() {
   var nav = document.querySelector('nav');
   var ind = document.getElementById('navIndicator');

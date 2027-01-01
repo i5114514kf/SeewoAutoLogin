@@ -398,9 +398,8 @@ namespace SeewoAutoLogin
             // 更新后收尾放在托盘初始化之后：它要写托盘提示，也要在版本没到位时把话说清楚
             if (_isPostUpdateBoot) HandlePostUpdateBoot();
 
-            // WebView2 预热：提前在后台创建运行时环境与浏览器进程，缩短主界面首次加载的等待
-            // （托盘常驻场景同样预热，用户点开主界面时无需再等浏览器进程启动）
-            if (!_safeMode) Services.WebView2Runtime.Prewarm(WriteDiagnosticLog);
+            // WebView2 预热推迟到真正要显示主界面时再做（见 ShowStartupUi）：
+            // 开机自启且启动隐藏的场景不再常驻一个浏览器进程，省内存与启动耗时。
 
             EnsureAutoStartRegistration();
         }
@@ -565,6 +564,8 @@ namespace SeewoAutoLogin
             {
                 try
                 {
+                    // 真正要显示主界面时才预热 WebView2（后台创建运行时环境，缩短首次加载等待）
+                    if (!_safeMode) Services.WebView2Runtime.Prewarm(WriteDiagnosticLog);
                     ShowMainWindow();
                 }
                 catch (Exception ex)

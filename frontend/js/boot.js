@@ -5,7 +5,6 @@ function bootNavIndicator() {
   document.body.dataset.page = state.currentPage || 'accounts';
   bindSettingsLayout();
   bindAddPage();
-  bindNavHover();
   bindHealthBar();
   bindLoginHistory();
   initAccountDrag();

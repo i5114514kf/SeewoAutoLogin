@@ -59,13 +59,6 @@ namespace SeewoAutoLogin
                 case "restoreHostsOnExit": _app.Config.RestoreHostsOnExit = flag; break;
                 case "autoRepairEnabled": _app.Config.AutoRepairEnabled = flag; break;
                 case "autoShowOverlay": _app.Config.AutoShowOverlay = flag; break;
-                case "particleBackground":
-                    _app.Config.ParticleBackground = flag;
-                    break;
-                case "performanceMode":
-                    _app.Config.PerformanceMode = flag;
-                    _app.WriteDiagnosticLog("[Perf] 性能模式：" + (_app.Config.PerformanceMode ? "已开启（关闭大量界面动效）" : "已关闭"));
-                    break;
                 case "autoCheckUpdate": _app.Config.AutoCheckUpdate = flag; break;
                 case "autoInstallAfterDownload":
                     _app.Config.AutoInstallAfterDownload = flag;

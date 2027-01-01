@@ -25,7 +25,6 @@
       <span class="brand-text">SeewoAutoLogin</span>
     </div>
     <nav>
-      <div class="nav-hover" id="navHover"></div>
       <div class="nav-indicator" id="navIndicator"></div>
       <div class="nav-item active" data-page="accounts" onclick="navigate('accounts')">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
@@ -274,9 +273,6 @@
           <div class="card-desc" data-i18n="settings.page-settings-13">希沃界面上的提示与动效</div>
           <label class="checkbox-row"><input type="checkbox" id="autoShowOverlayCheck"><span data-i18n="settings.page-settings-14">希沃打开但未登录时自动显示切换遮罩</span></label>
           <div style="font-size:12px;color:#d7d7d7;margin:4px 0 10px 0" data-i18n="settings.page-settings-15">关闭后仅在托盘菜单「显示遮罩」手动触发</div>
-          <label class="checkbox-row"><input type="checkbox" id="particleToggle" checked><span data-i18n="settings.page-settings-16">粒子背景</span></label>
-          <label class="checkbox-row"><input type="checkbox" id="perfModeCheck"><span data-i18n="settings.page-settings-17">性能模式</span></label>
-          <div style="font-size:12px;color:#d7d7d7;margin:4px 0 10px 0" data-i18n="settings.page-settings-18">开启后关掉耗性能的界面动效：粒子背景、毛玻璃、开场动画、卡片入场与页面切换过渡、提醒的滑入滑出等，界面改为「直接出现」。适合教室一体机或较老的机器；不影响任何功能，只是少一些观感。</div>
           <div style="display:flex;gap:8px;margin-top:10px">
             <button class="btn btn-secondary" onclick="send({type:'toggle-overlay'})" data-i18n="settings.page-settings-19">显示切换遮罩</button>
           </div>
@@ -549,7 +545,7 @@
     </div>
   </div>
 </div>
-<!-- 升级完成提醒：后台自动更新后第一次打开主界面时从右下角滑入，10 秒后自动滑出 -->
+<!-- 升级完成提醒：后台自动更新后第一次打开主界面时在右下角显示，10 秒后自动收起 -->
 <div id="upgradeNotice" class="upgrade-notice" hidden aria-live="polite">
   <div class="upgrade-card">
     <div class="upgrade-rail"></div>
@@ -575,7 +571,6 @@
       <button class="btn btn-primary upgrade-btn" id="upgradeNoticeOk" type="button" data-i18n="app.upgradeNoticeOk">知道了</button>
       <button class="btn btn-secondary upgrade-btn" id="upgradeNoticeChangelog" type="button" data-i18n="app.upgradeNoticeChangelog">更新内容</button>
     </div>
-    <div class="upgrade-timer"><i id="upgradeTimerBar"></i></div>
   </div>
 </div>
 
@@ -639,7 +634,6 @@
 <script src="js/accounts.js" defer></script>
 <script src="js/update.js" defer></script>
 <script src="js/qr.js" defer></script>
-<script src="js/particles.js" defer></script>
 <script src="js/settings.js" defer></script>
 <script src="js/health.js" defer></script>
 <script src="js/import.js" defer></script>
@@ -651,7 +645,6 @@
 <script src="js/bindings.js" defer></script>
 <script src="js/troubleshoot.js" defer></script>
 <script src="js/upgrade.js" defer></script>
-<script src="js/easter.js" defer></script>
 <script src="js/boot.js" defer></script>
 </body>
 </html>

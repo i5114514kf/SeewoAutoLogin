@@ -8,11 +8,6 @@
     Background="#1C1C1E"
     WindowStartupLocation="CenterScreen">
     <Window.Resources>
-        <LinearGradientBrush x:Key="IntroTitleBrush" StartPoint="0,0" EndPoint="1,1">
-            <GradientStop Color="#FFFFFF" Offset="0"/>
-            <GradientStop Color="#409CFF" Offset="1"/>
-        </LinearGradientBrush>
-
         <Style x:Key="StatusButton" TargetType="Button">
             <Setter Property="Height" Value="34"/>
             <Setter Property="MinWidth" Value="98"/>
@@ -90,30 +85,6 @@
                     <Button x:Name="LogButton" Content="查看日志"
                             Style="{StaticResource StatusButton}" Click="LogButton_Click"/>
                 </StackPanel>
-            </StackPanel>
-        </Grid>
-
-        <!-- 开场动画遮罩：标题+副标题渐显并自大缩小，再向左渐隐，最后遮罩渐隐露出主界面 -->
-        <Grid x:Name="IntroOverlay" Background="#1C1C1E" Visibility="Collapsed">
-            <StackPanel x:Name="IntroBox"
-                        HorizontalAlignment="Center" VerticalAlignment="Center"
-                        RenderTransformOrigin="0.5,0.5">
-                <StackPanel.RenderTransform>
-                    <TransformGroup>
-                        <ScaleTransform x:Name="IntroScale" ScaleX="1" ScaleY="1"/>
-                        <TranslateTransform x:Name="IntroTranslate" X="0"/>
-                    </TransformGroup>
-                </StackPanel.RenderTransform>
-                <TextBlock Text="Seewo Autologin"
-                           FontSize="44" FontWeight="Bold"
-                           FontFamily="Segoe UI"
-                           Foreground="{StaticResource IntroTitleBrush}"
-                           TextAlignment="Center"/>
-                <TextBlock Text="Made by Qin_zzq"
-                           Margin="0,12,0,0"
-                           FontSize="14" FontFamily="Segoe UI"
-                           Foreground="#8E8E93"
-                           TextAlignment="Center"/>
             </StackPanel>
         </Grid>
     </Grid>

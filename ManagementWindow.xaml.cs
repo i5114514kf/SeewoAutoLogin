@@ -1,7 +1,6 @@
 using Microsoft.Web.WebView2.Core;
 using System.Windows;
 using System.Windows.Media;
-using System.Windows.Media.Animation;
 using System.Windows.Threading;
 
 namespace SeewoAutoLogin
@@ -19,9 +18,6 @@ namespace SeewoAutoLogin
         private bool _unlocked;
         private bool _webViewInitialized;
         private bool _autoInstallAttempted;
-        private bool _skipIntro;
-        private readonly TaskCompletionSource<bool> _contentReady =
-            new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
 
         public ManagementWindow()
         {
@@ -59,8 +55,6 @@ namespace SeewoAutoLogin
         {
             Loaded -= OnLoaded; // 窗口重新显示时不重复初始化
 
-            // 开场动画与 WebView2 初始化并行：动画遮罩先盖住窗口，界面在背后加载
-            var intro = PlayIntroIfNeededAsync();
             try
             {
                 await InitializeWebViewAsync();
@@ -79,7 +73,6 @@ namespace SeewoAutoLogin
                     try
                     {
                         await InitializeWebViewAsync();
-                        await intro;
                         return;
                     }
                     catch (Exception retryEx)
@@ -87,7 +80,6 @@ namespace SeewoAutoLogin
                         _app?.WriteDiagnosticLog($"[WebView2] 软件渲染重试仍失败: {retryEx}");
                         ShowStatusPanel("界面初始化失败", FailingPanelText(retryEx),
                             showRetry: true, showInstall: !WebView2Runtime.IsInstalled, showDownload: true);
-                        await intro;
                         return;
                     }
                 }
@@ -95,8 +87,6 @@ namespace SeewoAutoLogin
                 ShowStatusPanel("界面初始化失败", FailingPanelText(ex),
                     showRetry: true, showInstall: !WebView2Runtime.IsInstalled, showDownload: true);
             }
-
-            await intro;
         }
 
         private static string FailingPanelText(Exception ex)
@@ -109,7 +99,6 @@ namespace SeewoAutoLogin
         {
             if (_webViewReady) return;
             _webViewReady = true;
-            _contentReady.TrySetResult(true);
             HideStatusPanel();
 
             await SendToJs(new
@@ -171,27 +160,7 @@ namespace SeewoAutoLogin
             if (_app.Config.AutoCheckUpdate) await HandleCheckUpdateAsync(manual: false);
 
             // 后台自动更新完成后的第一次打开界面：右下角提示一次「升级完成」
-            _ = ShowUpgradeNoticeAfterIntroAsync();
-        }
-
-        /// <summary>
-        /// 等开场遮罩收起后再弹升级提醒：遮罩是不透明的，早弹等于把滑入动画演给遮罩看。
-        /// 只等一个上限时间，遮罩本身出问题时也不会让提醒永远不出现。
-        /// </summary>
-        private async Task ShowUpgradeNoticeAfterIntroAsync()
-        {
-            try
-            {
-                var deadline = DateTime.UtcNow.AddSeconds(6);
-                while (DateTime.UtcNow < deadline && IntroOverlay.Visibility == Visibility.Visible)
-                    await Task.Delay(150);
-                await Task.Delay(350);   // 让主界面先稳定一帧，避免和入场动画抢注意力
-                await SendUpgradeNoticeIfNeededAsync();
-            }
-            catch (Exception ex)
-            {
-                _app?.WriteDiagnosticLog($"[Update] 升级提醒调度失败: {ex.Message}");
-            }
+            _ = SendUpgradeNoticeIfNeededAsync();
         }
 
         internal static string AppVersion

@@ -15,13 +15,7 @@
         FontFamily="Microsoft YaHei"
         UseLayoutRounding="True">
 
-    <!-- 规格刻意与主界面内的提醒卡片（frontend/styles.css 的 .upgrade-card）对齐：
-         同样的字号档位、内边距、圆角与配色，两处看起来才是同一个东西。
-         WPF 与浏览器对中文字形的度量不同 —— 同样的磅值在 WPF 里看着更大更重，
-         所以这里的数值比 CSS 略小一档。 -->
-
     <Window.Resources>
-        <!-- 关闭按钮：小、低调，悬停才亮起来 -->
         <Style x:Key="CloseButtonStyle" TargetType="Button">
             <Setter Property="Width" Value="20"/>
             <Setter Property="Height" Value="20"/>
@@ -45,7 +39,6 @@
             </Setter>
         </Style>
 
-        <!-- 主按钮：绿色实心 -->
         <Style x:Key="PrimaryButtonStyle" TargetType="Button">
             <Setter Property="Height" Value="30"/>
             <Setter Property="FontSize" Value="12"/>
@@ -55,13 +48,7 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="bg" CornerRadius="9">
-                            <Border.Background>
-                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                                    <GradientStop Color="#00E195" Offset="0"/>
-                                    <GradientStop Color="#00A86B" Offset="1"/>
-                                </LinearGradientBrush>
-                            </Border.Background>
+                        <Border x:Name="bg" CornerRadius="9" Background="#00C880">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
                         <ControlTemplate.Triggers>
@@ -77,7 +64,6 @@
             </Setter>
         </Style>
 
-        <!-- 次要按钮：描边式 -->
         <Style x:Key="SecondaryButtonStyle" TargetType="Button">
             <Setter Property="Height" Value="30"/>
             <Setter Property="FontSize" Value="12"/>
@@ -113,142 +99,82 @@
     </Window.Resources>
 
     <Grid Margin="16,12,16,12">
-        <!-- 滑入 / 滑出：只做位移，不做透明度渐变 -->
-        <Grid.RenderTransform>
-            <TranslateTransform x:Name="SlideX" X="392"/>
-        </Grid.RenderTransform>
+        <Border x:Name="Card" CornerRadius="16" BorderThickness="1" BorderBrush="#4D00C880" Background="#2A2A2C">
+            <Grid>
+                <Border HorizontalAlignment="Left" Width="3" CornerRadius="16,0,0,16" Background="#00C880"/>
 
-        <Grid>
-            <!-- 停留期间的轻微浮动：与滑入分层，避免两个动画抢同一个 transform -->
-            <Grid.RenderTransform>
-                <TranslateTransform x:Name="FloatY" Y="0"/>
-            </Grid.RenderTransform>
+                <StackPanel Margin="16,12,15,12">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
 
-            <Border x:Name="Card" CornerRadius="16" BorderThickness="1" BorderBrush="#4D00C880">
-                <Border.Background>
-                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                        <GradientStop Color="#2E2E31" Offset="0"/>
-                        <GradientStop Color="#262628" Offset="1"/>
-                    </LinearGradientBrush>
-                </Border.Background>
-                <Border.Effect>
-                    <DropShadowEffect Color="#000000" BlurRadius="26" ShadowDepth="7" Direction="270" Opacity="0.55"/>
-                </Border.Effect>
+                        <Border Grid.Column="0" Width="22" Height="22" CornerRadius="7" Background="#00C880">
+                            <Path Data="M 12,19 L 12,5 M 5.5,11.5 L 12,5 L 18.5,11.5"
+                                  Stroke="#04160F" StrokeThickness="2.1"
+                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                  StrokeLineJoin="Round"
+                                  Width="13" Height="13" Stretch="Uniform"
+                                  HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
 
-                <Grid>
-                    <!-- 左侧竖光条：绿色渐变，把「升级成功」这句说清楚 -->
-                    <Border HorizontalAlignment="Left" Width="3" CornerRadius="16,0,0,16">
-                        <Border.Background>
-                            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                <GradientStop Color="#3FE8A8" Offset="0"/>
-                                <GradientStop Color="#00A86B" Offset="1"/>
-                            </LinearGradientBrush>
-                        </Border.Background>
+                        <TextBlock Grid.Column="1" x:Name="TitleText" Margin="9,0,0,0"
+                                   VerticalAlignment="Center" Foreground="#FFFFFF">
+                            <Run Text="升级完成" FontSize="12.5" FontWeight="SemiBold"/>
+                            <Run Text="   SeewoAutoLogin" FontSize="10.5" Foreground="#59FFFFFF"/>
+                        </TextBlock>
+
+                        <Button Grid.Column="2" x:Name="CloseButton" Content="✕"
+                                Style="{StaticResource CloseButtonStyle}"
+                                ToolTip="关闭" Click="OnCloseClick"/>
+                    </Grid>
+
+                    <StackPanel x:Name="VersionRow" Orientation="Horizontal" Margin="0,10,0,0">
+                        <Border x:Name="FromChip" Style="{StaticResource ChipStyle}">
+                            <TextBlock x:Name="FromText" FontFamily="Consolas" FontSize="11"
+                                       Foreground="#B3FFFFFF"/>
+                        </Border>
+                        <TextBlock x:Name="ArrowText" Text="→" Margin="7,0,7,0"
+                                   VerticalAlignment="Center" FontSize="11"
+                                   Foreground="#66FFFFFF"/>
+                        <Border x:Name="ToChip" CornerRadius="8" Padding="7,4" Background="#00C880">
+                            <TextBlock x:Name="ToText" FontFamily="Consolas" FontSize="11"
+                                       FontWeight="Bold" Foreground="#04160F"/>
+                        </Border>
+                    </StackPanel>
+
+                    <Grid Margin="0,9,0,0">
+                        <TextBlock x:Name="TimeText" HorizontalAlignment="Left"
+                                   FontSize="11" Foreground="#66FFFFFF"/>
+                        <TextBlock HorizontalAlignment="Right" FontSize="11" Foreground="#66FFFFFF">
+                            Made by <Run Foreground="#3FD9A0" FontWeight="SemiBold">Qin_zzq</Run>
+                        </TextBlock>
+                    </Grid>
+
+                    <Border x:Name="ChangelogHost" Visibility="Collapsed" Margin="0,10,0,0"
+                            CornerRadius="10" Background="#0AFFFFFF" Padding="11,9">
+                        <ScrollViewer x:Name="ChangelogScroll" MaxHeight="200"
+                                      VerticalScrollBarVisibility="Auto"
+                                      HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel x:Name="ChangelogItems"/>
+                        </ScrollViewer>
                     </Border>
 
-                    <Grid>
-                        <StackPanel Margin="16,12,15,0">
-                            <!-- 头部：标题旁标注产品名 —— 桌面窗口独立于主界面，得让人知道是谁在说话 -->
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto"/>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-
-                                <Border Grid.Column="0" Width="22" Height="22" CornerRadius="7">
-                                    <Border.Background>
-                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                                            <GradientStop Color="#3FE8A8" Offset="0"/>
-                                            <GradientStop Color="#00C880" Offset="1"/>
-                                        </LinearGradientBrush>
-                                    </Border.Background>
-                                    <Path Data="M 12,19 L 12,5 M 5.5,11.5 L 12,5 L 18.5,11.5"
-                                          Stroke="#04160F" StrokeThickness="2.1"
-                                          StrokeStartLineCap="Round" StrokeEndLineCap="Round"
-                                          StrokeLineJoin="Round"
-                                          Width="13" Height="13" Stretch="Uniform"
-                                          HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                </Border>
-
-                                <TextBlock Grid.Column="1" x:Name="TitleText" Margin="9,0,0,0"
-                                           VerticalAlignment="Center" Foreground="#FFFFFF">
-                                    <Run Text="升级完成" FontSize="12.5" FontWeight="SemiBold"/>
-                                    <Run Text="   SeewoAutoLogin" FontSize="10.5" Foreground="#59FFFFFF"/>
-                                </TextBlock>
-
-                                <Button Grid.Column="2" x:Name="CloseButton" Content="✕"
-                                        Style="{StaticResource CloseButtonStyle}"
-                                        ToolTip="关闭" Click="OnCloseClick"/>
-                            </Grid>
-
-                            <!-- 版本对比 -->
-                            <StackPanel x:Name="VersionRow" Orientation="Horizontal" Margin="0,10,0,0">
-                                <Border x:Name="FromChip" Style="{StaticResource ChipStyle}">
-                                    <TextBlock x:Name="FromText" FontFamily="Consolas" FontSize="11"
-                                               Foreground="#B3FFFFFF"/>
-                                </Border>
-                                <TextBlock x:Name="ArrowText" Text="→" Margin="7,0,7,0"
-                                           VerticalAlignment="Center" FontSize="11"
-                                           Foreground="#66FFFFFF"/>
-                                <Border x:Name="ToChip" CornerRadius="8" Padding="7,4">
-                                    <Border.Background>
-                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                                            <GradientStop Color="#00E195" Offset="0"/>
-                                            <GradientStop Color="#00A86B" Offset="1"/>
-                                        </LinearGradientBrush>
-                                    </Border.Background>
-                                    <TextBlock x:Name="ToText" FontFamily="Consolas" FontSize="11"
-                                               FontWeight="Bold" Foreground="#04160F"/>
-                                </Border>
-                            </StackPanel>
-
-                            <!-- 时间与署名 -->
-                            <Grid Margin="0,9,0,0">
-                                <TextBlock x:Name="TimeText" HorizontalAlignment="Left"
-                                           FontSize="11" Foreground="#66FFFFFF"/>
-                                <TextBlock HorizontalAlignment="Right" FontSize="11" Foreground="#66FFFFFF">
-                                    Made by <Run Foreground="#3FD9A0" FontWeight="SemiBold">Qin_zzq</Run>
-                                </TextBlock>
-                            </Grid>
-
-                            <!-- 更新内容：点「更新内容」后在这里展开，不开浏览器。
-                                 展开后不再自动滑出，由用户自己关掉。 -->
-                            <Border x:Name="ChangelogHost" Visibility="Collapsed" Margin="0,10,0,0"
-                                    CornerRadius="10" Background="#0AFFFFFF" Padding="11,9">
-                                <ScrollViewer x:Name="ChangelogScroll" MaxHeight="200"
-                                              VerticalScrollBarVisibility="Auto"
-                                              HorizontalScrollBarVisibility="Disabled">
-                                    <StackPanel x:Name="ChangelogItems"/>
-                                </ScrollViewer>
-                            </Border>
-
-                            <!-- 按钮 -->
-                            <Grid Margin="0,11,0,10">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="8"/>
-                                    <ColumnDefinition Width="*"/>
-                                </Grid.ColumnDefinitions>
-                                <Button Grid.Column="0" x:Name="OkButton" Content="知道了"
-                                        Style="{StaticResource PrimaryButtonStyle}" Click="OnOkClick"/>
-                                <Button Grid.Column="2" x:Name="ChangelogButton" Content="更新内容"
-                                        Style="{StaticResource SecondaryButtonStyle}" Click="OnChangelogClick"/>
-                            </Grid>
-                        </StackPanel>
-
-                        <!-- 10 秒自动滑出的倒计时：贴卡片底边。展开更新内容时整条收起（那时不再自动关闭）。 -->
-                        <Border x:Name="TimerBarHost" VerticalAlignment="Bottom" Height="2"
-                                Background="#12FFFFFF" CornerRadius="0,0,16,16">
-                            <Rectangle Fill="#00C880" RenderTransformOrigin="0,0.5">
-                                <Rectangle.RenderTransform>
-                                    <ScaleTransform x:Name="TimerScale" ScaleX="1"/>
-                                </Rectangle.RenderTransform>
-                            </Rectangle>
-                        </Border>
+                    <Grid Margin="0,11,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="8"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Button Grid.Column="0" x:Name="OkButton" Content="知道了"
+                                Style="{StaticResource PrimaryButtonStyle}" Click="OnOkClick"/>
+                        <Button Grid.Column="2" x:Name="ChangelogButton" Content="更新内容"
+                                Style="{StaticResource SecondaryButtonStyle}" Click="OnChangelogClick"/>
                     </Grid>
-                </Grid>
-            </Border>
-        </Grid>
+                </StackPanel>
+            </Grid>
+        </Border>
     </Grid>
 </Window>

@@ -437,6 +437,8 @@ namespace SeewoAutoLogin
 
         private void ReloadIfChanged()
         {
+            // 窗口最小化/被遮挡时不必轮询文件，等用户重新看到日志再刷新
+            if (!IsVisible || WindowState == WindowState.Minimized) return;
             if (string.IsNullOrEmpty(_currentPath)) return;
 
             long length;
